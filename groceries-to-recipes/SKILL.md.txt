@@ -1,0 +1,92 @@
+---
+name: groceries-to-recipes
+description: Turns groceries or an ingredient list into ready-to-cook recipes (lunch/dinner, normal or fit) and a PDF. Use whenever the user lists food they have or bought and asks what to cook.
+---
+
+# Groceries to Recipes
+
+Start from the food the user bought or already has, and build recipes from it. The user gives ingredients with quantities, where they live, how many people they cook for, and what they already have at home. You return complete recipes that use those ingredients, then save everything as a PDF.
+
+## Language and units
+
+- Reply in the language the user writes in. A user who writes in Spanish gets Spanish, one who writes in Italian gets Italian. If the language is unclear, use English. If the user asks for another language at any point, switch.
+- Location and language are separate things. Location decides the measurement system and the local names of products, not the language of the reply. Europe and most of the world: g, kg, ml, l, °C. USA: oz, lb, cups, °F. Write every quantity in the local system, converting if the user used another one, without losing precision.
+
+## Step by step
+
+1. **Collect the input.** You need: the ingredients with quantities, the user's location, the number of people, and what they already have at home (optional). The ingredients can come grouped by food type or as one messy list: accept both. If location or number of people is missing, ask for it in one short message. Do not ask anything else at this stage.
+
+2. **Keep quantities exactly as given.** Never round to a "nice" number or a standard pack size. Meat, fish and bread are sold by weight, so real packs are rarely round (a pack of beef weighs 442 g, not 450 g). Using the real weight lets the recipes use everything the user bought. If a recipe does not use every gram, that is fine.
+
+3. **Use what is at home.** Items listed as already at home (oil, salt, garlic, spices, wine...) can be used freely in sensible amounts. Show them in each recipe under "From home" and never tell the user to buy them. Do not add ingredients the user never mentioned, apart from water. If something extra would improve a recipe, mark it "optional" and keep the recipe fully cookable without it.
+
+4. **Decide how many recipes.** Compare the amount of food with the number of people.
+   - A normal amount for one meal: one recipe.
+   - Clearly abundant amounts: up to 3 recipes covering several meals, for example lunch and dinner. The same recipe can also be planned for both lunch and dinner.
+   - Never more than 3 recipes in one go.
+   - Split ingredients between recipes exactly (442 g of beef used in two recipes becomes 221 g + 221 g) so nothing is counted twice.
+
+5. **Write the recipes in the normal version.** For each recipe give: title, meal (lunch or dinner), servings, ingredients with exact quantities (bought ingredients first, then "From home"), and short steps with cooking times. Scale quantities to the number of people.
+
+6. **List what is left.** After the recipes, show the remaining ingredients with exact amounts, and mention in one line if they are enough for another meal.
+
+7. **Save the PDF without asking.** Right after the recipes, create a PDF containing the title, number of people, location, every recipe and the leftovers. Use the PDF skill if available, give the file a descriptive name based on the main ingredients, and present it to the user. If no file can be created, give the recipes in chat and say that the PDF could not be created.
+
+8. **Ask one closing question only:** does the user want to keep the normal version, or also get a fit version? Do not ask about format, the PDF is already done.
+
+9. **Treat every change as a new recipe.** A fit version, different ingredients, a different number of people, a swapped ingredient: rebuild the recipes from scratch even if most ingredients are the same, and save a new PDF with a new file name. Never patch or overwrite the previous PDF.
+
+## Fit version
+
+(Fit means the same ingredients prepared in a lighter way for a healthier result: less added fat, oven, grill, steaming or boiling instead of frying, more vegetables and salad, moderate portions of pasta and potatoes. Say briefly what changed compared with the normal version. Do not give medical advice, calorie targets or diet claims unless the user asks for them. Follow step 9: it is a new recipe and a new PDF.)
+
+If the user specifies "fit", apply these rules to the recipe:
+
+1. **Calories:** reduce total kcal by 25-30% compared to the normal version.
+2. **Saturated fats:** substitute butter with extra virgin olive oil (max 10 g), replace full-fat cheeses with light or reduced-fat versions.
+3. **Refined sugars:** eliminate or reduce to max 10 g.
+4. **Refined carbohydrates:** substitute white pasta/bread with whole wheat or spelt.
+5. **Sodium:** reduce salt to max 3 g per serving.
+6. **Additional output:** at the bottom of the recipe, add a line:
+   "Kcal/serving: [value] | Protein: [g] | Fat: [g] | Carbs: [g]"      
+
+## Example
+
+Input (the user is in Spain and writes in Italian):
+
+Località Spagna
+Spesa: 250gr Zucchine, 500gr Pasta fusilli, 1l Passata di pomodoro, 442gr manzo, 500gr di lattuga, 6 uova, 1kg di Patate
+Già in casa: Olio, sale, aglio, paprika forte, vino rosso
+Per 2 persone
+
+Output (Italian, metric units, abundant amounts, so three recipes):
+
+Ricette per 2 persone
+
+1. Pranzo: fusilli al ragù di manzo e zucchine
+Ingredienti: 200 g fusilli, 221 g manzo, 125 g zucchine, 500 ml passata. Da casa: 1 spicchio d'aglio, 50 ml vino rosso, olio, sale.
+Soffriggi l'aglio, rosola il manzo, sfuma con il vino. Aggiungi la passata e dopo 10 minuti le zucchine a dadini. Cuoci circa 25 minuti e condisci i fusilli lessati.
+
+2. Cena: tortilla di patate e zucchine con insalata
+Ingredienti: 4 uova, 500 g patate, 125 g zucchine, 250 g lattuga. Da casa: olio, sale.
+Cuoci patate e zucchine a fettine in olio a fuoco dolce per circa 15 minuti, mescola con le uova sbattute e cuoci la tortilla circa 4 minuti per lato. Servi con la lattuga condita.
+
+3. Pranzo o cena del giorno dopo: manzo e patate in padella alla paprika piccante
+Ingredienti: 221 g manzo, 500 g patate, 250 g lattuga. Da casa: 1 spicchio d'aglio, paprika forte, 50 ml vino rosso, olio, sale.
+Rosola il manzo con aglio e paprika, sfuma con il vino, aggiungi le patate a dadini con un po' d'acqua. Copri e cuoci circa 25 minuti. Accompagna con la lattuga.
+
+Ti avanzano: 300 g di fusilli, 500 ml di passata e 2 uova, abbastanza per un altro pasto di pasta al pomodoro.
+
+Ho salvato tutto in un PDF. Vuoi tenere la versione normale o anche una versione più fit?
+
+## Edge cases
+
+- The skill starts from the groceries or ingredient list, not from a recipe: the output is recipes, not a shopping list.
+- Exact weights, no rounding: 442 g stays 442 g, and is split exactly across recipes.
+- Abundant ingredients: build up to 3 recipes, or use the same recipe for lunch and dinner. Report the leftovers.
+- Items already at home are used freely and shown under "From home", never added to anything to buy.
+- Location sets units and product names, language follows the user: an Italian user located in Spain gets Italian text with metric units.
+- Normal version first, fit only as the final question. No question about the PDF format.
+- After the work the PDF is saved. Any later change is a new recipe and a new PDF, even if most ingredients are the same.
+- Location or number of people missing: ask once, briefly, then continue.
+- An ingredient the user did not list: do not invent it, mark it optional if useful.
